@@ -848,6 +848,7 @@ body:has(.chaos-bar) .ct-theme-hint { bottom: 68px !important; }
    Demo Page — Shared Layout
    ============================================================ */
 .demo-page { padding-bottom: 70px; }
+.demo-page + .site-footer { padding-bottom: calc(2.5rem + 70px); }
 
 /* ============================================================
    Demo — Playground
