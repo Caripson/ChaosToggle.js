@@ -136,6 +136,8 @@ export class ChaosToggleEngine {
 
   private _validateSettings(incoming: Partial<ChaosSettings>): Partial<ChaosSettings> {
     const valid = deepMerge({} as Record<string, unknown>, incoming as Record<string, unknown>) as Partial<ChaosSettings>;
+    // Imported JSON must not override a storage policy installed by the host.
+    if (typeof valid.favoriteStorage !== 'function') delete valid.favoriteStorage;
     if (valid.intensity !== undefined) valid.intensity = clamp(Number(valid.intensity), 0, 1);
     if (valid.probability !== undefined) valid.probability = clamp(Number(valid.probability), 0, 1);
     if (valid.duration !== undefined) valid.duration = clamp(Number(valid.duration), 250, 120000);

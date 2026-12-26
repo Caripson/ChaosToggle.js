@@ -124,6 +124,12 @@ A beautiful floating panel with glassmorphism design, draggable, with:
 ChaosToggle.openPanel();
 ```
 
+### Storage for pinned effects
+
+By default the panel stores pinned effect IDs under `chaos-toggle:panel-favorites` in local storage. Hosts can supply a `favoriteStorage` callback to `init` or `start`. It returns an object with `getItem` and `setItem`, or `null` to skip storage.
+
+The [playground](https://caripson.github.io/ChaosToggle.js/demo/#favorite-storage) keeps pins in memory until you choose **Save pins** in the footer. **Don't save** removes saved pins. The decision stays in this browser for 180 days under `chaos-toggle:panel-favorites-consent`. The playground serves [CookieConsent Core 3.3.1](https://github.com/orestbida/cookieconsent) locally with its [MIT license](docs/js/cookieconsent-LICENSE.txt). The library bundle remains independent of CookieConsent.
+
 ## Theme Builder
 
 Create custom themes with a fluent API:

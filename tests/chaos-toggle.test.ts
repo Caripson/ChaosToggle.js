@@ -69,13 +69,15 @@ afterEach(() => {
   window.localStorage?.clear();
 });
 
-async function waitFor(predicate: () => boolean, timeoutMs = 400): Promise<boolean> {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeoutMs) {
-    if (predicate()) return true;
-    await new Promise(resolve => setTimeout(resolve, 10));
-  }
-  return false;
+function openPanel() {
+  return new Promise<void>(resolve => {
+    const ready = () => {
+      ChaosToggle.off('panelOpen', ready);
+      resolve();
+    };
+    ChaosToggle.on('panelOpen', ready);
+    ChaosToggle.openPanel();
+  });
 }
 
 describe('ChaosToggle API', () => {
@@ -974,10 +976,8 @@ describe('Runtime completeness', () => {
     ChaosToggle.on('panelOpen', onOpen);
     ChaosToggle.on('panelClose', onClose);
 
-    ChaosToggle.openPanel();
-    const panelOpened = await waitFor(() => !!document.querySelector('[data-chaos-panel]'));
-
-    expect(panelOpened).toBe(true);
+    await openPanel();
+    expect(document.querySelector('[data-chaos-panel]')).toBeTruthy();
     expect(onOpen).toHaveBeenCalledTimes(1);
 
     ChaosToggle.closePanel();
@@ -993,8 +993,7 @@ describe('Control panel 2.0', () => {
   });
 
   it('live-syncs settings, theme signatures, mode state, and effect filtering', async () => {
-    ChaosToggle.openPanel();
-    expect(await waitFor(() => !!document.querySelector('[data-chaos-panel]'))).toBe(true);
+    await openPanel();
 
     const host = document.querySelector('[data-chaos-panel]') as HTMLElement;
     const shadow = host.shadowRoot!;
@@ -1036,11 +1035,36 @@ describe('Control panel 2.0', () => {
 
     const favorite = shadow.querySelector('[data-effect-favorite="hackerHud"]') as HTMLButtonElement;
     favorite.click();
+    expect(localStorage.getItem('chaos-toggle:panel-favorites')).toBe('["hackerHud"]');
 
     const favoritesFilter = shadow.querySelector('[data-effect-filter="favorites"]') as HTMLButtonElement;
     favoritesFilter.click();
 
     expect(shadow.querySelector('[data-effect-item="hackerHud"]')).toBeTruthy();
     expect(shadow.querySelector('[data-effect-item="confetti"]')).toBeNull();
+  });
+
+  it('respects host storage even after importing settings', async () => {
+    const engine = new ChaosToggleEngine();
+    const getItem = vi.fn(() => '["test-plugin-effect"]');
+    const setItem = vi.fn();
+    const store = () => ({ getItem, setItem });
+    engine.registerEffect(testEffect);
+    engine.init({ favoriteStorage: store });
+    engine.updateSettings(JSON.parse('{"favoriteStorage":null}'));
+    const ready = new Promise<void>(resolve => engine.on('panelOpen', () => resolve()));
+    engine.openPanel();
+    await ready;
+    try {
+      const panel = document.querySelector('[data-chaos-panel]')!.shadowRoot!;
+      const pin = panel.querySelector<HTMLButtonElement>('[data-effect-favorite="test-plugin-effect"]')!;
+      expect(pin.classList.contains('active')).toBe(true);
+      pin.click();
+      expect(getItem).toHaveBeenCalledWith('chaos-toggle:panel-favorites');
+      expect(setItem).toHaveBeenCalledWith('chaos-toggle:panel-favorites', '[]');
+      expect(localStorage.length).toBe(0);
+    } finally {
+      engine.destroy();
+    }
   });
 });

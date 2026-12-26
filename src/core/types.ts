@@ -122,6 +122,8 @@ export interface ModeConfig {
 }
 
 export interface ChaosSettings {
+  /** Override the panel's default localStorage or return null to disable persistence. */
+  favoriteStorage?: () => Pick<Storage, 'getItem' | 'setItem'> | null;
   autoInit: boolean;
   enabled: boolean;
   policy: ChaosPolicy;

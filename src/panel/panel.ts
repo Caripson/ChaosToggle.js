@@ -94,9 +94,11 @@ border:1px solid rgba(255,255,255,.08);border-radius:18px;backdrop-filter:blur(2
 
 type EffectFilter = 'all' | 'favorites' | EffectCategory;
 
-function readFavorites(): Set<string> {
+type FavoriteStorage = NonNullable<ChaosSettings['favoriteStorage']>;
+
+function readFavorites(storage: FavoriteStorage): Set<string> {
   try {
-    const raw = window.localStorage?.getItem(FAVORITES_KEY);
+    const raw = storage()?.getItem(FAVORITES_KEY);
     if (!raw) return new Set();
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed) ? new Set(parsed.filter((value): value is string => typeof value === 'string')) : new Set();
@@ -105,9 +107,9 @@ function readFavorites(): Set<string> {
   }
 }
 
-function writeFavorites(favorites: Set<string>): void {
+function writeFavorites(storage: FavoriteStorage, favorites: Set<string>): void {
   try {
-    window.localStorage?.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favorites).sort()));
+    storage()?.setItem(FAVORITES_KEY, JSON.stringify(Array.from(favorites).sort()));
   } catch {
     /* ignore storage failures */
   }
@@ -138,6 +140,7 @@ function formatSliderValue(value: number): string {
 }
 
 export function createPanel(api: ChaosToggleAPI): { destroy(): void } {
+  const favoriteStorage = api.getSettings().favoriteStorage ?? (() => window.localStorage);
   const host = document.createElement('div');
   host.setAttribute('data-chaos-panel', '');
   const shadow = host.attachShadow({ mode: 'open' });
@@ -297,7 +300,7 @@ export function createPanel(api: ChaosToggleAPI): { destroy(): void } {
     activeMode: null,
     effectQuery: '',
     effectFilter: 'all',
-    favorites: readFavorites(),
+    favorites: readFavorites(favoriteStorage),
     importDirty: false,
   };
 
@@ -661,7 +664,7 @@ export function createPanel(api: ChaosToggleAPI): { destroy(): void } {
       const favorite = createIconButton('Pin effect', state.favorites.has(meta.id) ? '★' : '☆', () => {
         if (state.favorites.has(meta.id)) state.favorites.delete(meta.id);
         else state.favorites.add(meta.id);
-        writeFavorites(state.favorites);
+        writeFavorites(favoriteStorage, state.favorites);
         renderFavoriteLaunchers();
         renderStatus();
         renderEffects();

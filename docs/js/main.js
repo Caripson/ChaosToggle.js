@@ -24,7 +24,7 @@
       window.ChaosToggle = ct;
       var boot = typeof ct.start === 'function' ? ct.start.bind(ct) : ct.init.bind(ct);
       var modePolicyMap = { celebration: 'safe', panic: 'demo', nuclear: 'demo' };
-      boot({ duration: 3200, intensity: 0.82, scopeSelector: '#site-main', policy: 'demo' });
+      boot({ duration: 3200, intensity: 0.82, scopeSelector: '#site-main', policy: 'demo', favoriteStorage: () => null });
 
       var previewTheme = document.querySelector('[data-preview-theme]');
       var previewPolicy = document.querySelector('[data-preview-policy]');

@@ -9,7 +9,9 @@
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="https://caripson.github.io/ChaosToggle.js/demo/">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/style.css">
+  <link rel="stylesheet" href="../css/style.css?v=2">
+  <script src="../js/cookieconsent-core.js" defer></script>
+  <script src="../js/storage-choice.js" data-item="chaos-toggle:panel-favorites" defer></script>
 </head>
 <body>
 
@@ -110,7 +112,7 @@
           <input type="email" placeholder="your@email.com">
           <button type="button">Submit</button>
         </div>
-        <p><a href="#">Terms of Service</a> | <a href="#">Privacy Policy</a> | <a href="#">Cookie Preferences</a></p>
+        <p><a href="#">Terms of Service</a> | <a href="#">Privacy Policy</a> | <a href="#favorite-storage">Cookie Preferences</a></p>
         <h3>Release Notes Feed</h3>
         <p>Q2 launch prep: verify rollback messaging, patch delivery windows, and internal sign-off notes for the simulated environment.</p>
         <p>Ops memo: this panel is intentionally long so scroll-based interaction effects have a real surface to act on inside the playground sample area.</p>
@@ -123,6 +125,15 @@
 </div>
 
 <footer class="site-footer">
+  <section id="favorite-storage" data-storage-choice hidden>
+    <h2 id="pin-heading">Remember pinned effects?</h2>
+    <p id="pin-detail">By default, pins disappear when you reload. Choose <strong>Save pins</strong> to keep them in this browser. We remember your choice for 180 days. Choose <strong>Don’t save</strong> at any time to remove saved pins.</p>
+    <div role="group" aria-labelledby="pin-heading" aria-describedby="pin-detail">
+      <button type="button" data-allow="no">Don't save</button>
+      <button type="button" data-allow="yes">Save pins</button>
+    </div>
+    <p data-storage-error role="status" hidden>Storage is unavailable. You can still pin effects on this page.</p>
+  </section>
   <p>MIT License · © 2026 Johan Caripson</p>
 </footer>
 
@@ -155,7 +166,7 @@ function bootDocsDemo() {
       statusEl.style.background = 'var(--bg-card)';
       statusEl.style.border = '1px solid var(--brand-red)';
       statusEl.style.color = 'var(--brand-red)';
-      statusEl.textContent = 'ChaosToggle library failed to load from local bundle or CDN. Buttons will not work.';
+      statusEl.textContent = 'The local ChaosToggle bundle could not load. Reload the page to try again.';
     }
     return;
   }
@@ -163,7 +174,24 @@ function bootDocsDemo() {
   /* Make sure the global is the unwrapped API for onclick handlers */
   window.ChaosToggle = ct;
 
-  ct.init({ duration: 3200, intensity: 0.85, scopeSelector: '#chaos-target', policy: 'prank' });
+  // Keep the panel useful even if storage or the consent script is blocked.
+  let pins = null;
+  const favoriteStore = {
+    getItem: () => pins ?? window.pageStorage?.read() ?? null,
+    setItem(key, value) {
+      pins = value;
+      window.pageStorage?.write(value);
+    }
+  };
+  window.addEventListener('storagechoice', ({ detail }) => {
+    if (detail.userAction && detail.choice && pins !== null) window.pageStorage.write(pins);
+    if (detail.previous && !detail.choice) {
+      pins = null;
+      ct.closePanel();
+    }
+  });
+  ct.init({ duration: 3200, intensity: 0.85, scopeSelector: '#chaos-target', policy: 'prank',
+    favoriteStorage: () => favoriteStore });
 
   var sample = document.getElementById('chaos-target');
   var sampleInput = sample ? sample.querySelector('input') : null;
@@ -335,9 +363,8 @@ function bootDocsDemo() {
     bootDocsDemo();
   }
 
-  loadScript(bundleSrc, bootAll, function () {
-    loadScript('https://cdn.jsdelivr.net/npm/chaos-toggle@latest/dist/chaos-toggle.min.js', bootAll);
-  });
+  // Only the local build is known to support the storage provider above.
+  loadScript(bundleSrc + '?v=2', bootAll, bootAll);
 })();
 </script>
 </body>

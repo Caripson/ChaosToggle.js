@@ -944,3 +944,21 @@ body:has(.chaos-bar) .ct-theme-hint { bottom: 68px !important; }
   .hero-demo-card { transition: none; }
   .hero-demo-card:hover { transform: none; box-shadow: var(--shadow-card); }
 }
+
+/* Optional storage for pins in the playground. */
+#favorite-storage {
+  max-width: 35rem; margin: 0 auto 2rem; scroll-margin-block: 5rem;
+  color: var(--text-muted); font-size: .9rem;
+}
+#favorite-storage h2 { font-size: 1.15rem; color: var(--text); margin-bottom: .6rem; }
+#favorite-storage [role="group"] {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem;
+  width: min(100%, 19rem); margin: 1.1rem auto .5rem;
+}
+#favorite-storage button {
+  min-height: 44px; padding: .5rem; border: 1px solid var(--brand); border-radius: var(--radius);
+  font: inherit; font-weight: 700; color: var(--text); background: var(--bg-card); cursor: pointer;
+}
+#favorite-storage button:hover { background: var(--bg-card2); }
+#favorite-storage button[aria-pressed="true"] { background: var(--brand); color: var(--bg); }
+#favorite-storage button:focus-visible { outline: 2px solid white; outline-offset: 3px; }
